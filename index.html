@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#fff5df">
+  <title>小兔找星星</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui,-apple-system,"HarmonyOS Sans","Microsoft YaHei",sans-serif; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+    body {
+      display: grid; place-items: center; background:
+        radial-gradient(circle at 14% 12%, #fff 0 4%, transparent 4.3%),
+        radial-gradient(circle at 84% 17%, #fff 0 3%, transparent 3.3%),
+        linear-gradient(155deg,#bdeeff 0%,#e8f9ff 46%,#fff2ce 100%);
+      touch-action: none; user-select: none; -webkit-user-select: none;
+    }
+    .game { width: min(100vw, 760px); height: 100%; padding: max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom)); display: grid; grid-template-rows: auto minmax(0,1fr) auto; gap: 8px; }
+    header { display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
+    .title { display: flex; align-items: center; gap: 9px; color: #654b74; font-size: clamp(20px,4.8vw,32px); font-weight: 900; letter-spacing: .04em; text-shadow: 0 2px #fff; }
+    .title span:first-child { display: grid; place-items:center; width: 45px; height:45px; border-radius:50%; background:#fff; box-shadow:0 5px 0 #d5eaf0; }
+    button { border: 0; font: inherit; touch-action: manipulation; }
+    .round { width: 50px; height: 50px; border-radius: 50%; background: #fff; color:#785e87; font-size: 25px; box-shadow: 0 5px 0 #d5e2e7; }
+    .round:active { transform: translateY(3px); box-shadow:0 2px 0 #d5e2e7; }
+    .board-wrap { min-height: 0; display:grid; place-items:center; position:relative; }
+    canvas { display:block; max-width:100%; max-height:100%; border-radius:28px; filter: drop-shadow(0 10px 10px rgba(87,106,125,.18)); touch-action:none; }
+    .tip { justify-self:center; display:flex; align-items:center; gap:8px; padding:8px 18px; border-radius:999px; color:#6f5a7c; background:rgba(255,255,255,.84); font-weight:800; font-size:clamp(15px,3.5vw,20px); box-shadow:0 4px 0 rgba(180,206,215,.65); }
+    .hand { display:inline-block; animation:point 1.3s ease-in-out infinite; }
+    @keyframes point { 0%,100%{transform:translateX(-3px) rotate(-12deg)} 50%{transform:translateX(7px) rotate(2deg)} }
+    .win { position:fixed; inset:0; z-index:5; display:grid; place-items:center; padding:24px; background:rgba(102,78,120,.22); backdrop-filter:blur(4px); opacity:0; pointer-events:none; transition:.28s; }
+    .win.show { opacity:1; pointer-events:auto; }
+    .card { width:min(88vw,430px); text-align:center; padding:27px 22px 25px; border:6px solid #fff; border-radius:38px; background:linear-gradient(#fff9d4,#ffe1ed); box-shadow:0 18px 50px rgba(77,50,91,.25); transform:scale(.7) rotate(-3deg); transition:.35s cubic-bezier(.2,1.5,.4,1); }
+    .show .card { transform:scale(1) rotate(0); }
+    .bigstar { font-size:82px; line-height:1; animation:pop .7s ease-in-out infinite alternate; }
+    @keyframes pop { to { transform:scale(1.12) rotate(7deg); } }
+    .card h2 { margin:8px 0 3px; color:#765184; font-size:34px; }
+    .card p { margin:0 0 18px; color:#98779e; font-size:20px; font-weight:800; }
+    .again { padding:13px 30px; border-radius:999px; color:white; background:#ff7ea8; font-size:22px; font-weight:900; box-shadow:0 6px 0 #db5c89; }
+    .again:active { transform:translateY(4px); box-shadow:0 2px 0 #db5c89; }
+    @media (orientation:landscape) and (max-height:600px) {
+      .game { grid-template-columns:120px minmax(0,1fr) 150px; grid-template-rows:1fr; max-width:none; width:100%; }
+      header { flex-direction:column; justify-content:center; gap:22px; }
+      .title { flex-direction:column; font-size:18px; text-align:center; }
+      .tip { align-self:center; text-align:center; border-radius:24px; padding:12px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <header>
+      <div class="title"><span>🐰</span><span>小兔找星星</span></div>
+      <button class="round" id="reset" aria-label="重新开始">↻</button>
+    </header>
+    <div class="board-wrap"><canvas id="maze" aria-label="迷宫游戏"></canvas></div>
+    <div class="tip"><span class="hand">👆</span><span>拖着小兔子走</span></div>
+  </main>
+  <section class="win" id="win" aria-hidden="true">
+    <div class="card">
+      <div class="bigstar">🌟</div>
+      <h2>找到啦！</h2>
+      <p>小兔子真棒！</p>
+      <button class="again" id="again">再玩一次</button>
+    </div>
+  </section>
+  <script>
+  (() => {
+    'use strict';
+    const canvas = document.querySelector('#maze');
+    const ctx = canvas.getContext('2d');
+    const wrap = document.querySelector('.board-wrap');
+    const win = document.querySelector('#win');
+    const COLS=6, ROWS=8;
+    const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
+    let cells, layout, player, dragging=false, won=false, sparks=[], last=0;
+
+    function rng(seed) { return () => (seed=Math.imul(seed^seed>>>15,1|seed), seed^=seed+Math.imul(seed^seed>>>7,61|seed), ((seed^seed>>>14)>>>0)/4294967296); }
+    function makeMaze() {
+      const rand=rng(4217), seen=Array(COLS*ROWS).fill(false), stack=[0];
+      cells=Array.from({length:COLS*ROWS},()=>[1,1,1,1]); seen[0]=true;
+      while(stack.length){
+        const at=stack[stack.length-1], x=at%COLS, y=Math.floor(at/COLS);
+        const opts=[];
+        DIRS.forEach((d,i)=>{const nx=x+d[0],ny=y+d[1],n=ny*COLS+nx;if(nx>=0&&nx<COLS&&ny>=0&&ny<ROWS&&!seen[n])opts.push([i,n]);});
+        if(!opts.length){stack.pop();continue;}
+        const [di,n]=opts[Math.floor(rand()*opts.length)]; cells[at][di]=0; cells[n][(di+2)%4]=0; seen[n]=true; stack.push(n);
+      }
+      // Add a few loops so a wrong turn never feels punishing.
+      [[8,1],[15,1],[26,2],[33,1]].forEach(([i,d])=>{const x=i%COLS,y=(i/COLS)|0,nx=x+DIRS[d][0],ny=y+DIRS[d][1];if(nx>=0&&nx<COLS&&ny>=0&&ny<ROWS){cells[i][d]=0;cells[ny*COLS+nx][(d+2)%4]=0;}});
+    }
+    function resize(){
+      const r=wrap.getBoundingClientRect(), ratio=COLS/ROWS;
+      let w=r.width,h=w/ratio; if(h>r.height){h=r.height;w=h*ratio;}
+      w=Math.max(240,w);h=w/ratio;
+      const dpr=Math.min(devicePixelRatio||1,2), old=layout;
+      canvas.style.width=w+'px';canvas.style.height=h+'px';canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+      const pad=Math.max(16,w*.038), size=(w-pad*2)/COLS;
+      layout={w,h,pad,size,wall:Math.max(8,size*.15)};
+      if(!old) player={x:pad+size/2,y:pad+size/2}; else { player.x=pad+(player.x-old.pad)/old.size*size; player.y=pad+(player.y-old.pad)/old.size*size; }
+      draw();
+    }
+    function roundedRect(x,y,w,h,r,fill){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();}
+    function wallLine(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle='#755a91';ctx.lineWidth=layout.wall;ctx.lineCap='round';ctx.stroke();ctx.strokeStyle='#9a80b3';ctx.lineWidth=layout.wall*.34;ctx.stroke();}
+    function draw(now=0){
+      const {w,h,pad,size}=layout;ctx.clearRect(0,0,w,h);
+      roundedRect(0,0,w,h,28,'#fffaf0');
+      // Soft checkerboard makes the open roads easy to see.
+      for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){ctx.fillStyle=(x+y)%2?'#f2f8dd':'#e8f5d2';ctx.fillRect(pad+x*size,pad+y*size,size,size);}
+      // Decorations stay away from the playable area edges.
+      ctx.globalAlpha=.38;ctx.font=`${size*.22}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+      [[2,1,'✿'],[4,3,'♥'],[1,5,'✿'],[4,6,'●']].forEach(([x,y,t])=>ctx.fillText(t,pad+(x+.5)*size,pad+(y+.5)*size));ctx.globalAlpha=1;
+      for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+        const i=y*COLS+x,c=cells[i],x0=pad+x*size,y0=pad+y*size;
+        if(c[0]) wallLine(x0,y0,x0+size,y0); if(c[3]) wallLine(x0,y0,x0,y0+size);
+        if(y===ROWS-1&&c[2])wallLine(x0,y0+size,x0+size,y0+size); if(x===COLS-1&&c[1])wallLine(x0+size,y0,x0+size,y0+size);
+      }
+      const gx=pad+(COLS-.5)*size,gy=pad+(ROWS-.5)*size;
+      ctx.save();ctx.translate(gx,gy);ctx.rotate(Math.sin(now/350)*.09);ctx.font=`${size*.66}px sans-serif`;ctx.fillText('🌟',0,2);ctx.restore();
+      // Character shadow and bunny.
+      ctx.beginPath();ctx.ellipse(player.x,player.y+size*.24,size*.26,size*.1,0,0,Math.PI*2);ctx.fillStyle='rgba(70,70,80,.16)';ctx.fill();
+      ctx.font=`${size*.64}px sans-serif`;ctx.fillText('🐰',player.x,player.y-size*.02);
+      sparks.forEach(s=>{ctx.globalAlpha=s.life;ctx.font=`${size*.23}px sans-serif`;ctx.fillText(s.icon,s.x,s.y);ctx.globalAlpha=1;s.y-=.25;s.life-=.018;});sparks=sparks.filter(s=>s.life>0);
+    }
+    function openBetween(a,b){
+      const ax=a%COLS,ay=(a/COLS)|0,bx=b%COLS,by=(b/COLS)|0,dx=bx-ax,dy=by-ay;
+      const d=DIRS.findIndex(v=>v[0]===dx&&v[1]===dy);return d>=0&&!cells[a][d];
+    }
+    function validPoint(x,y){
+      const {pad,size,wall}=layout,r=size*.24, lx=(x-pad)/size,ly=(y-pad)/size;
+      const cx=Math.floor(lx),cy=Math.floor(ly); if(cx<0||cx>=COLS||cy<0||cy>=ROWS)return false;
+      const fx=lx-cx,fy=ly-cy,c=cells[cy*COLS+cx],m=(wall/2+r)/size;
+      if(c[3]&&fx<m||c[1]&&fx>1-m||c[0]&&fy<m||c[2]&&fy>1-m)return false;
+      return true;
+    }
+    function moveTo(x,y){
+      if(won)return; const dx=x-player.x,dy=y-player.y,dist=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(dist/(layout.size*.08)));
+      for(let i=1;i<=steps;i++){
+        const nx=player.x+dx/steps,ny=player.y+dy/steps;
+        if(validPoint(nx,player.y))player.x=nx; if(validPoint(player.x,ny))player.y=ny;
+      }
+      const gx=layout.pad+(COLS-.5)*layout.size,gy=layout.pad+(ROWS-.5)*layout.size;
+      if(Math.hypot(player.x-gx,player.y-gy)<layout.size*.38) finish();
+    }
+    function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*layout.w/r.width,y:(e.clientY-r.top)*layout.h/r.height};}
+    canvas.addEventListener('pointerdown',e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);dragging=true;const p=point(e);if(Math.hypot(p.x-player.x,p.y-player.y)<layout.size*.8)moveTo(p.x,p.y);});
+    canvas.addEventListener('pointermove',e=>{if(dragging){e.preventDefault();const p=point(e);moveTo(p.x,p.y);}});
+    canvas.addEventListener('pointerup',e=>{dragging=false;const p=point(e),cx=Math.floor((p.x-layout.pad)/layout.size),cy=Math.floor((p.y-layout.pad)/layout.size),px=Math.floor((player.x-layout.pad)/layout.size),py=Math.floor((player.y-layout.pad)/layout.size);if(cx>=0&&cx<COLS&&cy>=0&&cy<ROWS&&Math.abs(cx-px)+Math.abs(cy-py)===1&&openBetween(py*COLS+px,cy*COLS+cx))moveTo(layout.pad+(cx+.5)*layout.size,layout.pad+(cy+.5)*layout.size);});
+    function sound(){try{const A=window.AudioContext||window.webkitAudioContext,a=new A(),t=a.currentTime;[523,659,784,1047].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.12);g.gain.exponentialRampToValueAtTime(.16,t+i*.12+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.12+.3);o.connect(g).connect(a.destination);o.start(t+i*.12);o.stop(t+i*.12+.32);});}catch(e){}}
+    function finish(){won=true;sound();if(navigator.vibrate)navigator.vibrate([60,30,80]);win.classList.add('show');win.setAttribute('aria-hidden','false');}
+    function reset(){won=false;dragging=false;win.classList.remove('show');win.setAttribute('aria-hidden','true');player={x:layout.pad+layout.size/2,y:layout.pad+layout.size/2};sparks=Array.from({length:12},(_,i)=>({x:layout.w*(.15+Math.random()*.7),y:layout.h*(.2+Math.random()*.5),life:1,icon:i%2?'✨':'⭐'}));}
+    document.querySelector('#reset').addEventListener('click',reset);document.querySelector('#again').addEventListener('click',reset);
+    window.addEventListener('resize',resize,{passive:true});makeMaze();resize();
+    function loop(t){if(t-last>16){draw(t);last=t;}requestAnimationFrame(loop);}requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
