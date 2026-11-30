@@ -26,37 +26,24 @@
   (()=>{
     'use strict';
     const CONTENT=[
-      [['APPLE','苹果','🍎'],['BANANA','香蕉','🍌'],['ORANGE','橙子','🍊']],
-      [['CAT','小猫','🐱'],['DOG','小狗','🐶'],['RABBIT','兔子','🐰']],
-      [['SUN','太阳','☀️'],['MOON','月亮','🌙'],['STAR','星星','⭐']],
-      [['RED','红色','🔴'],['BLUE','蓝色','🔵'],['GREEN','绿色','🟢']],
-      [['CAR','汽车','🚗'],['BUS','公交车','🚌'],['TRAIN','火车','🚂']],
-      [['EYE','眼睛','👁️'],['EAR','耳朵','👂'],['NOSE','鼻子','👃']],
-      [['MILK','牛奶','🥛'],['BREAD','面包','🍞'],['EGG','鸡蛋','🥚']],
-      [['TREE','树','🌳'],['FLOWER','花朵','🌸'],['LEAF','树叶','🍃']],
-      [['BALL','球','⚽'],['KITE','风筝','🪁'],['DOLL','玩偶','🪆']],
-      [['FISH','鱼','🐟'],['DUCK','鸭子','🦆'],['BIRD','小鸟','🐦']],
-      [['RAIN','雨','🌧️'],['CLOUD','云','☁️'],['SNOW','雪','❄️']],
-      [['CUP','杯子','🥤'],['SPOON','勺子','🥄'],['PLATE','盘子','🍽️']],
-      [['SHOE','鞋子','👟'],['HAT','帽子','🧢'],['DRESS','裙子','👗']],
-      [['ONE','一','1️⃣'],['TWO','二','2️⃣'],['THREE','三','3️⃣']],
-      [['HAPPY','开心','😀'],['SAD','难过','😢'],['ANGRY','生气','😠']],
-      [['RUN','跑','🏃'],['JUMP','跳','🤸'],['SWIM','游泳','🏊']],
-      [['BIG','大','🐘'],['SMALL','小','🐭'],['TALL','高','🦒']],
-      [['HEART','爱心','❤️'],['CIRCLE','圆形','⭕'],['SQUARE','正方形','🟦']],
-      [['CAKE','蛋糕','🍰'],['CANDY','糖果','🍬'],['COOKIE','饼干','🍪']],
-      [['RAINBOW','彩虹','🌈'],['BALLOON','气球','🎈'],['GIFT','礼物','🎁']]
+      [['APPLE','苹果','🍎'],['BANANA','香蕉','🍌'],['ORANGE','橙子','🍊'],['MILK','牛奶','🥛'],['BREAD','面包','🍞']],
+      [['CAT','小猫','🐱'],['DOG','小狗','🐶'],['RABBIT','兔子','🐰'],['FISH','鱼','🐟'],['DUCK','鸭子','🦆']],
+      [['SUN','太阳','☀️'],['MOON','月亮','🌙'],['STAR','星星','⭐'],['CLOUD','云','☁️'],['RAIN','雨','🌧️']],
+      [['RED','红色','🔴'],['BLUE','蓝色','🔵'],['GREEN','绿色','🟢'],['YELLOW','黄色','🟡'],['PURPLE','紫色','🟣']],
+      [['CAR','汽车','🚗'],['BUS','公交车','🚌'],['TRAIN','火车','🚂'],['BIKE','自行车','🚲'],['PLANE','飞机','✈️']],
+      [['EYE','眼睛','👁️'],['EAR','耳朵','👂'],['NOSE','鼻子','👃'],['MOUTH','嘴巴','👄'],['HAND','手','✋']],
+      [['TREE','树','🌳'],['FLOWER','花朵','🌸'],['LEAF','树叶','🍃'],['BALL','球','⚽'],['RAINBOW','彩虹','🌈']]
     ];
     const HEROES=['🐰','🐱','🐻','🐼','🦊'],PALETTES=[['#eaf7d4','#f5fbdc'],['#fff0c8','#fff7d8'],['#f8dff0','#ffebf5'],['#dceff7','#eaf7fb'],['#e7e1fa','#f3edff']];
-    const SEEDS=[[40000,40202,40404],[41000,41200,41402],[42000,42200,42400],[43000,43200,43400],[44000,44201,44400],[45000,45200,45400],[46000,46200,46402],[47001,47200,47405],[48001,48206,48400],[49000,49202,49400],[50000,50203,50400],[51000,51201,51401],[52000,52200,52403],[53000,53200,53400],[54000,54208,54400],[55000,55200,55400],[56000,56201,56401],[57000,57200,57400],[58000,58201,58400],[59000,59200,59409]];
+    const SEEDS=[[70000,70200,70400,70605,70804],[71001,71200,71400,71601,71800],[72000,72200,72400,72601,72800],[73000,73200,73404,73600,73800],[74000,74200,74400,74617,74802],[75000,75200,75400,75600,75801],[76000,76200,76400,76600,76800]];
     let LEVELS=[],dayIndex=0,completedToday=0,lockTimer,unlockAt;
     const $=s=>document.querySelector(s),canvas=$('#maze'),ctx=canvas.getContext('2d'),wrap=$('.board-wrap'),win=$('#win'),DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
     let levelIndex=0,cells,solution=[],layout,player,dragging=false,won=false,sparks=[],last=0;const L=()=>LEVELS[levelIndex];
     function localDateKey(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
     function dayNumber(key){const [y,m,d]=key.split('-').map(Number);return Date.UTC(y,m-1,d)/86400000}
     function getStore(k){try{return localStorage.getItem(k)}catch(e){return null}}function setStore(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-    function progressKey(){return `maze20-progress-${localDateKey()}`}
-    function buildLevels(day){const dims=[[6,7],[7,8],[8,9]];return CONTENT[day].map(([word,cn,goal],r)=>({hero:HEROES[(day*3+r)%HEROES.length],word,cn,goal,cols:dims[r][0],rows:dims[r][1],seed:SEEDS[day][r],hints:r===0?(day<5?2:0):0,colors:PALETTES[(day+r)%PALETTES.length]}))}
+    function progressKey(){return `maze7x5-progress-${localDateKey()}`}
+    function buildLevels(day){const dims=[[6,7],[7,8],[8,9],[9,10],[10,11]];return CONTENT[day].map(([word,cn,goal],r)=>({hero:HEROES[(day*5+r)%HEROES.length],word,cn,goal,cols:dims[r][0],rows:dims[r][1],seed:SEEDS[day][r],hints:r===0?(day<3?2:0):0,colors:PALETTES[(day+r)%PALETTES.length]}))}
     function rng(seed){return()=>{seed=Math.imul(seed^seed>>>15,1|seed);seed^=seed+Math.imul(seed^seed>>>7,61|seed);return((seed^seed>>>14)>>>0)/4294967296}}
     function generate(){const {cols,rows,seed}=L(),rand=rng(seed),seen=Array(cols*rows).fill(false),stack=[0];cells=Array.from({length:cols*rows},()=>[1,1,1,1]);seen[0]=true;while(stack.length){const at=stack[stack.length-1],x=at%cols,y=(at/cols)|0,opts=[];DIRS.forEach((d,i)=>{const nx=x+d[0],ny=y+d[1],n=ny*cols+nx;if(nx>=0&&nx<cols&&ny>=0&&ny<rows&&!seen[n])opts.push([i,n])});if(!opts.length){stack.pop();continue}const [di,n]=opts[(rand()*opts.length)|0];cells[at][di]=0;cells[n][(di+2)%4]=0;seen[n]=true;stack.push(n)}solution=findPath(0,cols*rows-1)}
     function findPath(start,goal){const {cols,rows}=L(),q=[start],prev=Array(cols*rows).fill(-1);prev[start]=start;for(let k=0;k<q.length;k++){const at=q[k],x=at%cols,y=(at/cols)|0;if(at===goal)break;DIRS.forEach((d,i)=>{const nx=x+d[0],ny=y+d[1],n=ny*cols+nx;if(nx>=0&&nx<cols&&ny>=0&&ny<rows&&!cells[at][i]&&prev[n]<0){prev[n]=at;q.push(n)}})}const p=[];for(let n=goal;;n=prev[n]){p.push(n);if(n===start)break}return p.reverse()}
@@ -69,13 +56,13 @@
     function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*layout.w/r.width,y:(e.clientY-r.top)*layout.h/r.height}}canvas.addEventListener('pointerdown',e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);dragging=true;const p=point(e);moveTo(p.x,p.y)});canvas.addEventListener('pointermove',e=>{if(dragging){e.preventDefault();const p=point(e);moveTo(p.x,p.y)}});canvas.addEventListener('pointerup',()=>dragging=false);canvas.addEventListener('pointercancel',()=>dragging=false);
     function speak(word=L().word){if(!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(word.toLowerCase());u.lang='en-US';u.rate=.72;u.pitch=1.12;speechSynthesis.speak(u)}
     function chime(){try{const A=window.AudioContext||window.webkitAudioContext,a=new A(),t=a.currentTime;[523,659,784].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.11);g.gain.exponentialRampToValueAtTime(.13,t+i*.11+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.11+.28);o.connect(g).connect(a.destination);o.start(t+i*.11);o.stop(t+i*.11+.3)})}catch(e){}}
-    function finish(){won=true;completedToday=Math.max(completedToday,levelIndex+1);setStore(progressKey(),String(completedToday));chime();if(navigator.vibrate)navigator.vibrate([55,30,70]);$('#prize').textContent=L().goal;$('#sayWord').textContent=L().word;$('#winTitle').textContent=levelIndex===2?'今天完成啦！':'找到啦！';$('#winMessage').textContent=levelIndex===2?'今天的 3 局全部完成，跟我读：':'跟我读：';$('#next').textContent=levelIndex===2?'明天再来':'下一局';win.classList.add('show');win.setAttribute('aria-hidden','false');setTimeout(()=>speak(),420)}
-    function updateUI(){const l=L();$('#brandHero').textContent=l.hero;$('#levelLabel').textContent=`第 ${dayIndex+1} 天 · ${levelIndex+1}/3 局`;$('#wordIcon').textContent=l.goal;$('#wordEn').textContent=l.word;$('#wordCn').textContent=`${l.cn} · 点击听发音`;$('#dots').innerHTML=LEVELS.map((_,i)=>`<i class="dot ${i<levelIndex?'done':i===levelIndex?'now':''}"></i>`).join('')}
+    function finish(){won=true;completedToday=Math.max(completedToday,levelIndex+1);setStore(progressKey(),String(completedToday));chime();if(navigator.vibrate)navigator.vibrate([55,30,70]);$('#prize').textContent=L().goal;$('#sayWord').textContent=L().word;$('#winTitle').textContent=levelIndex===4?'今天完成啦！':'找到啦！';$('#winMessage').textContent=levelIndex===4?'今天的 5 局全部完成，跟我读：':'跟我读：';$('#next').textContent=levelIndex===4?'明天再来':'下一局';win.classList.add('show');win.setAttribute('aria-hidden','false');setTimeout(()=>speak(),420)}
+    function updateUI(){const l=L();$('#brandHero').textContent=l.hero;$('#levelLabel').textContent=`第 ${dayIndex+1} 天 · ${levelIndex+1}/5 局`;$('#wordIcon').textContent=l.goal;$('#wordEn').textContent=l.word;$('#wordCn').textContent=`${l.cn} · 点击听发音`;$('#dots').innerHTML=LEVELS.map((_,i)=>`<i class="dot ${i<levelIndex?'done':i===levelIndex?'now':''}"></i>`).join('')}
     function loadLevel(i,announce=false){levelIndex=i;won=false;dragging=false;sparks=[];win.classList.remove('show');win.setAttribute('aria-hidden','true');generate();updateUI();layout=null;resize();if(announce)setTimeout(()=>speak(),250)}function reset(){won=false;dragging=false;win.classList.remove('show');player={x:layout.pad+layout.size/2,y:layout.pad+layout.size/2};sparks=Array.from({length:10},(_,i)=>({x:layout.w*(.15+Math.random()*.7),y:layout.h*(.2+Math.random()*.5),life:1,icon:i%2?'✨':'⭐'}))}
-    function countdown(){const mins=Math.ceil((unlockAt-Date.now())/60000);if(mins<=0){clearInterval(lockTimer);$('#next').disabled=false;win.classList.remove('show');boot();return}const h=Math.floor(mins/60),m=mins%60;$('#winMessage').textContent=`今天的 3 局已经完成，${h}小时${m}分钟后解锁`}
-    function showDailyLock(campaignDone=false){won=true;clearInterval(lockTimer);$('#prize').textContent=campaignDone?'🏆':'🌙';$('#winTitle').textContent=campaignDone?'20 天挑战完成！':'今天先玩到这里';$('#sayWord').textContent=campaignDone?'YOU DID IT!':'明天见！';$('#next').textContent=campaignDone?'全部完成':'已锁定';$('#next').disabled=true;win.classList.add('show');win.setAttribute('aria-hidden','false');if(campaignDone)$('#winMessage').textContent='60 个迷宫和单词全部学完啦！';else{const n=new Date();unlockAt=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1).getTime();countdown();lockTimer=setInterval(countdown,60000)}}
-    function boot(){clearInterval(lockTimer);$('#next').disabled=false;const today=localDateKey();let start=getStore('maze20-start-date');if(!start){start=today;setStore('maze20-start-date',start)}dayIndex=Math.max(0,dayNumber(today)-dayNumber(start));if(dayIndex>=CONTENT.length){dayIndex=CONTENT.length-1;LEVELS=buildLevels(dayIndex);completedToday=3;loadLevel(2);showDailyLock(true);return}LEVELS=buildLevels(dayIndex);completedToday=Math.min(3,Math.max(0,Number(getStore(progressKey()))||0));loadLevel(Math.min(completedToday,2));if(completedToday>=3)showDailyLock(false)}
-    $('#wordCard').addEventListener('click',()=>speak());$('#reset').addEventListener('click',reset);$('#next').addEventListener('click',()=>{if(levelIndex<2)loadLevel(levelIndex+1,true);else showDailyLock(false)});window.addEventListener('resize',resize,{passive:true});boot();function loop(t){if(t-last>16){draw(t);last=t}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+    function countdown(){const mins=Math.ceil((unlockAt-Date.now())/60000);if(mins<=0){clearInterval(lockTimer);$('#next').disabled=false;win.classList.remove('show');boot();return}const h=Math.floor(mins/60),m=mins%60;$('#winMessage').textContent=`今天的 5 局已经完成，${h}小时${m}分钟后解锁`}
+    function showDailyLock(campaignDone=false){won=true;clearInterval(lockTimer);$('#prize').textContent=campaignDone?'🏆':'🌙';$('#winTitle').textContent=campaignDone?'7 天挑战完成！':'今天先玩到这里';$('#sayWord').textContent=campaignDone?'YOU DID IT!':'明天见！';$('#next').textContent=campaignDone?'全部完成':'已锁定';$('#next').disabled=true;win.classList.add('show');win.setAttribute('aria-hidden','false');if(campaignDone)$('#winMessage').textContent='35 个迷宫和单词全部学完啦！';else{const n=new Date();unlockAt=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1).getTime();countdown();lockTimer=setInterval(countdown,60000)}}
+    function boot(){clearInterval(lockTimer);$('#next').disabled=false;const today=localDateKey();let start=getStore('maze7x5-start-date');if(!start){start=today;setStore('maze7x5-start-date',start)}dayIndex=Math.max(0,dayNumber(today)-dayNumber(start));if(dayIndex>=CONTENT.length){dayIndex=CONTENT.length-1;LEVELS=buildLevels(dayIndex);completedToday=5;loadLevel(4);showDailyLock(true);return}LEVELS=buildLevels(dayIndex);completedToday=Math.min(5,Math.max(0,Number(getStore(progressKey()))||0));loadLevel(Math.min(completedToday,4));if(completedToday>=5)showDailyLock(false)}
+    $('#wordCard').addEventListener('click',()=>speak());$('#reset').addEventListener('click',reset);$('#next').addEventListener('click',()=>{if(levelIndex<4)loadLevel(levelIndex+1,true);else showDailyLock(false)});window.addEventListener('resize',resize,{passive:true});boot();function loop(t){if(t-last>16){draw(t);last=t}requestAnimationFrame(loop)}requestAnimationFrame(loop);
   })();
   </script>
 </body>
